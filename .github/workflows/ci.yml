@@ -1,53 +1,82 @@
+
 name: Runtime checks
+
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   vulkan-composer:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+
     steps:
       - uses: actions/checkout@v4
+
       - name: Install Vulkan renderer build prerequisites
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y cmake ninja-build meson pkg-config libvulkan1 mesa-vulkan-drivers libx11-dev
+          sudo apt-get install -y \
+            cmake \
+            ninja-build \
+            meson \
+            pkg-config \
+            libvulkan-dev \
+            libvulkan1 \
+            mesa-vulkan-drivers \
+            libx11-dev
+
       - name: Build without host GLES and verify graphics stream replies and visible frames
         env:
           GFX_DIR: ${{ github.workspace }}/build/gfx-vulkan
           GFX_DECODERS: vulkan,composer
-          # Exercise the selection contract with the Linux Vulkan loader.
-          # Metal/AHB handling itself still needs the physical iOS retest.
           ANDROID_EMU_VK_ICD: moltenvk
           ANDROID_EMU_VK_LOADER_PATH: libvulkan.so.1
         run: |
           for icd in /usr/share/vulkan/icd.d/lvp_icd*.json; do
-            if [[ -f "$icd" ]]; then export VK_ICD_FILENAMES="$icd"; break; fi
+            if [[ -f "$icd" ]]; then
+              export VK_ICD_FILENAMES="$icd"
+              break
+            fi
           done
+
           : "${VK_ICD_FILENAMES:?lavapipe ICD missing}"
+
           tools/build-gfxstream.sh
           tools/test-gfxstream-metal-import.sh
           tools/test-gfxstream-composer.sh
+
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: dtolnay/rust-toolchain@stable
+
       - uses: Swatinem/rust-cache@v2
+
       - name: Install ARM64 test compiler and reference emulator
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y gcc-aarch64-linux-gnu qemu-user-static
           command -v aarch64-linux-gnu-gcc
           command -v qemu-aarch64-static
+
       - name: Test Android CPU, kernel, image installer and GPU bridge
-        run: cargo test --locked -p indroid-a64 -p indroid-kernel -p indroid-rom -p indroid-gpu
+        run: |
+          cargo test --locked -p indroid-a64 -p indroid-kernel -p indroid-rom -p indroid-gpu
+
       - name: Check Wi-Fi-free emulator provisioning
-        run: python3 tests/provision_test.py
+        run: |
+          python3 tests/provision_test.py
+
       - name: Check failed-boot detection and process cleanup
-        run: cargo test --locked -p indroid-ffi --lib neo::tests::failed_init_is_reported_and_guest_threads_stop
+        run: |
+          cargo test --locked -p indroid-ffi --lib neo::tests::failed_init_is_reported_and_guest_threads_stop
