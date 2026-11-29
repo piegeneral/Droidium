@@ -94,3 +94,5 @@ The Core Chip icon is built from geometric vector shapes. The SVG sources and
 1024-pixel PNG alternatives are in `ios/Branding`; the iPhone, iPad and marketing
 sizes live in `ios/Assets.xcassets`. No AI image generator is used.
 Regenerate them with `python3 tools/make-icons.py` (Pillow required).
+# Note
+This is not mine. This is just a fork for the IPA. 
