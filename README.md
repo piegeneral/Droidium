@@ -1,4 +1,4 @@
-# AndroCore
+# Droidium
 
 Android 13 on iPhone and iPad. Experimental first build, based on
 [indroid](https://github.com/flyingsquirrel0419/indroid).
