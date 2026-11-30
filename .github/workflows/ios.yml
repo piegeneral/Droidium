@@ -21,7 +21,7 @@ jobs:
         with:
           path: build/rom
           key: android13-${{ hashFiles('ios/Android13-image.env') }}
-      - run: brew install meson ninja cmake pkg-config
+      - run: brew install meson ninja cmake pkg-config vulkan-headers
       - name: Check startup frame handoff
         run: |
           mkdir -p build
