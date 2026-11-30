@@ -1,3 +1,4 @@
+
 // Copyright 2026 AndroCore contributors
 // SPDX-License-Identifier: Apache-2.0
 #pragma once
@@ -10,7 +11,7 @@
 // same heap with the actual destination image when vkBindImageMemory arrives.
 class IndroidMetalImageImport {
 public:
-    IndroidMetalImageImport(MTLResource_id heap, const VkAllocationCallbacks* allocator)
+    IndroidMetalImageImport(void* heap, const VkAllocationCallbacks* allocator)
         : mHeap(heap) {
         if (allocator) mAllocator = *allocator;
     }
@@ -28,10 +29,12 @@ public:
         importInfo.sType = VK_STRUCTURE_TYPE_IMPORT_MEMORY_METAL_HANDLE_INFO_EXT;
         importInfo.handleType = VK_EXTERNAL_MEMORY_HANDLE_TYPE_MTLHEAP_BIT_EXT;
         importInfo.handle = mHeap;
+
         VkMemoryDedicatedAllocateInfo dedicated{};
         dedicated.sType = VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO;
         dedicated.pNext = &importInfo;
         dedicated.image = image;
+
         VkMemoryAllocateInfo info{};
         info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
         info.pNext = &dedicated;
@@ -41,11 +44,13 @@ public:
         VkDeviceMemory memory = VK_NULL_HANDLE;
         VkResult result = allocate(device, &info, allocator(), &memory);
         if (result != VK_SUCCESS) return result;
+
         result = bindImage(device, image, memory, 0);
         if (result != VK_SUCCESS) {
             freeMemory(device, memory, allocator());
             return result;
         }
+
         mMemory = memory;
         mImage = image;
         return VK_SUCCESS;
@@ -61,7 +66,8 @@ private:
     const VkAllocationCallbacks* allocator() const {
         return mAllocator ? &*mAllocator : nullptr;
     }
-    MTLResource_id mHeap;
+
+    void* mHeap;
     std::optional<VkAllocationCallbacks> mAllocator;
     VkDeviceMemory mMemory = VK_NULL_HANDLE;
     VkImage mImage = VK_NULL_HANDLE;
